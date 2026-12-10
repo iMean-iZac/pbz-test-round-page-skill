@@ -94,6 +94,11 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;paddi
 .dlg{display:none;margin-top:10px;padding:12px;border:1px solid var(--fail);border-radius:8px}
 .dlg.open{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .small{font-size:13px;color:var(--mute)}
+.final{display:grid;gap:14px;margin-top:14px}
+.final label{display:block;font:600 15px Inter;margin-bottom:4px}
+.final textarea{width:100%;font:15px Inter;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.final textarea#wlog{font:13px/1.45 "JetBrains Mono",Consolas,monospace;white-space:pre;overflow-wrap:normal}
+.fname{font:500 13px "JetBrains Mono",monospace;color:var(--mute);overflow-wrap:anywhere}
 @media(max-width:700px){.body{grid-template-columns:minmax(0,1fr)}.col+.col{border-left:0;border-top:1px solid var(--line)}.strip a{height:28px;line-height:28px;font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.case{transition:border-color .25s}}
 </style>
@@ -124,10 +129,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;paddi
 
 <section style="margin-top:8px">
 <h2 class="sec">Send the results</h2>
-<p class="small" style="margin:0"><b>Send to Claude</b> posts the summary to the thread. Use <b>Copy results</b> when you want to edit it first. Progress is kept in this browser only.</p>
+<p class="small" style="margin:0"><b>Send to Claude</b> posts the summary and your notes to the thread, and attaches the watch-log output as a file. Use <b>Copy results</b> when you want to edit it first. Progress is kept in this browser only.</p>
+<div class="final">
+<div><label for="rnote">Notes for the whole round</label><textarea id="rnote" rows="3" placeholder="Anything that does not belong to one case: what you noticed, questions, ideas"></textarea></div>
+<div><label for="wlog">watch-log output</label><textarea id="wlog" rows="6" spellcheck="false" placeholder="In the watch-log window press Ctrl+A, then Enter (copies without stopping the script), and paste here"></textarea>
+<div class="small">Sent as the file <span class="fname" id="fname"></span> <span id="wsize"></span></div></div>
+</div>
 <div class="act">
 <button class="primary" id="send" disabled>Send to Claude</button>
 <button id="copy">Copy results</button>
+<button id="copylog">Copy log</button>
 <button id="next">Go to next case</button>
 <button id="reset">Clear this round</button>
 </div>
@@ -150,6 +161,7 @@ const CASES = [
   pass:['{l:appearance applied}','The weapon shows the new model and trail','No {n:[WARN]}, no {n:[ERROR]}']}
 ];
 const SHEET = [];
+const STAGE = {number: 2, name: 'Look toggle'};
 const TITLE = 'Example Mod 1.0.1 look round 1 (no damage lines)';
 // ===== End of round data =====
 const LABEL = {pass:'Pass',confirm:'To confirm',fail:'Not pass'};
@@ -168,6 +180,9 @@ let S = {cases:{}, sheet:{}, fold:{}};
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(ROUND) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(ROUND, JSON.stringify(S)); } catch (e) {} };
 const st = id => (S.cases[id] = S.cases[id] || {status:'', ticks:{}, note:''});
+const LOGNAME = `feature-stage_${STAGE.number}-${String(STAGE.name).trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}-loader.log`;
+const bytes = t => new TextEncoder().encode(t).length;
+const MAXC = 4000; // a comment holds at most 4 KiB
 const val = (k, f) => (S.sheet[k] && S.sheet[k][f]) || '';
 const z = k => { const t = val(k, 'z'); return t === '' ? NaN : parseFloat(t); };
 const line = k => F.every(f => val(k, f) === '') ? '' : `${val(k,'x') || '?'} Dmg Instances (${val(k,'y') || '?'} Hits) = ${val(k,'z') || '?'} dmg`;
@@ -279,6 +294,7 @@ function summary() {
     return `- ${id} ${t}${isRef(k) ? ` [${sc(v)} reference]` : ''}: ${line(k)}${notes.length ? ` (${notes.join(', ')})` : ''}`;
   });
   if (SHEET.length) lines.push('Damage:', ...(nums.length ? nums : ['- none written']));
+  if (S.note && S.note.trim()) lines.push('Round notes:', S.note.trim());
   return lines.join('\n');
 }
 
@@ -289,6 +305,31 @@ document.getElementById('copy').addEventListener('click', async e => {
   catch (err) { e.target.textContent = 'Select the text below'; const r = document.createRange(); r.selectNodeContents(out); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
   setTimeout(() => { e.target.textContent = 'Copy results'; }, 2500);
 });
+
+// Round notes and watch-log output (kept with the rest of the round).
+const rnote = document.getElementById('rnote'), wlog = document.getElementById('wlog'), wsize = document.getElementById('wsize');
+document.getElementById('fname').textContent = LOGNAME;
+const showSize = () => { const n = bytes(wlog.value); wsize.textContent = n ? `(${n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB'})` : '(empty: no file is sent)'; };
+rnote.value = S.note || ''; wlog.value = S.log || ''; showSize();
+rnote.addEventListener('input', () => { S.note = rnote.value; save(); });
+wlog.addEventListener('input', () => { S.log = wlog.value; save(); showSize(); });
+document.getElementById('copylog').addEventListener('click', async e => {
+  const b = e.target;
+  if (!wlog.value.trim()) { b.textContent = 'Nothing pasted'; }
+  else {
+    try { await navigator.clipboard.writeText(`${LOGNAME}\n${wlog.value}`); b.textContent = 'Copied'; }
+    catch (err) { wlog.focus(); wlog.select(); b.textContent = 'Press Ctrl+C'; }
+  }
+  setTimeout(() => { b.textContent = 'Copy log'; }, 2500);
+});
+
+// Uploads a text file through the assets capability; resolves its id, or throws.
+let assetsNs = null;
+async function upload(text) {
+  if (!assetsNs) throw {code: 'no_assets'};
+  const r = await assetsNs.upload(new Blob([text], {type: 'text/plain'}), {type: 'text/plain'});
+  return r.id;
+}
 
 // Send to Claude: posts the summary as a comment that Claude answers in the thread.
 const sendBtn = document.getElementById('send'), sendSt = document.getElementById('sendst');
@@ -307,13 +348,28 @@ if (window.claude && typeof window.claude.use === 'function') {
     if (!c) { sendSt.textContent = 'Sending is not available in this view. Use Copy results.'; return; }
     checkSend();
   }).catch(() => { sendSt.textContent = 'Sending is not available in this view. Use Copy results.'; });
+  window.claude.use('assets').then(a => { assetsNs = a; }).catch(() => {});
 } else sendSt.textContent = 'Sending works only on the published page. Use Copy results.';
 sendBtn.addEventListener('click', async () => {
   if (!comments) return;
-  const text = summary(); out.hidden = false; out.textContent = text;
   sendBtn.disabled = true; sendSt.textContent = 'Sending...';
+  const anchor = await comments.anchorFor(document.getElementById('send')).catch(() => null);
+  let text = summary();
+  const extra = [];
+  // The log goes up as a file; the comment names it. Results too long for a comment go up as a file too.
+  if (wlog.value.trim()) {
+    try { extra.push(`watch-log file: ${LOGNAME} (asset ${await upload(wlog.value)})`); }
+    catch (e) { extra.push(`watch-log file: ${LOGNAME} NOT attached (${(e && e.code) || 'error'}); I will paste it with Copy log`); }
+  }
+  if (bytes(text + '\n' + extra.join('\n')) > MAXC) {
+    const name = LOGNAME.replace(/-loader\.log$/, '-results.txt');
+    try { const id = await upload(text); text = `${TITLE}\nFull results are in the file ${name} (asset ${id}): too long for a comment.`; }
+    catch (e) { while (bytes(text + '\n' + extra.join('\n')) > MAXC - 40) text = text.slice(0, -200); text += '\n[cut: too long, use Copy results]'; }
+  }
+  text = [text, ...extra].join('\n');
+  out.hidden = false; out.textContent = text;
   try {
-    const anchor = await comments.anchorFor(document.getElementById('send'));
+    if (!anchor) throw {code: 'unavailable'};
     await comments.sendToClaude({anchor, text});
     sendSt.textContent = 'Sent. Claude will answer in the thread.';
   } catch (e) {
@@ -336,7 +392,7 @@ document.getElementById('yes').addEventListener('click', () => {
   S = {cases:{}, sheet:{}, fold:{}}; save();
   for (const i of document.querySelectorAll('input')) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; }
   for (const t of document.querySelectorAll('textarea')) t.value = '';
-  out.hidden = true; dlg.classList.remove('open'); paint();
+  showSize(); out.hidden = true; dlg.classList.remove('open'); paint();
 });
 paint();
 }

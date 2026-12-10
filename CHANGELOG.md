@@ -2,6 +2,14 @@
 
 All notable changes to this skill are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-10
+
+### Added
+
+- `template.html`: a **Notes for the whole round** box, included in the summary.
+- `template.html`: a **watch-log output** box. Send to Claude uploads the pasted log as a text file (assets capability) named `feature-stage_<number>-<name>-loader.log` from the new `STAGE` round field, and names it in the comment. A **Copy log** button is the fallback.
+- When the summary is over the 4 KiB comment limit, it is uploaded as `...-results.txt` and the comment points to it.
+
 ## [1.0.1] - 2026-12-10
 
 ### Added
