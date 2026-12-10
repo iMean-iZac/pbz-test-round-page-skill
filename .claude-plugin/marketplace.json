@@ -1,0 +1,24 @@
+{
+  "name": "pbz-test-round-page-skill",
+  "owner": {
+    "name": "iMean-iZac",
+    "url": "https://github.com/iMean-iZac"
+  },
+  "metadata": {
+    "description": "Claude skill for interactive in-game test checklists for Phantom Blade Zero mods.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "pbz-test-round-page",
+      "description": "Build and publish the interactive in-game test page for a Phantom Blade Zero (PBZModLoader) mod test round, with cases, damage lines and Send to Claude.",
+      "version": "1.0.0",
+      "source": "./",
+      "strict": false,
+      "license": "MIT",
+      "homepage": "https://github.com/iMean-iZac/pbz-test-round-page-skill",
+      "keywords": ["claude-skill", "phantom-blade-zero", "modding", "test-checklist"],
+      "skills": ["./skills/pbz-test-round-page"]
+    }
+  ]
+}
