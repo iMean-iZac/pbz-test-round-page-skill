@@ -72,6 +72,8 @@ Without a Claude artifact, the Send to Claude button stays disabled. Use Copy re
 powershell -ExecutionPolicy Bypass -File .\watch-log.ps1 -Mod my-mod
 ```
 
+If Windows refuses to run `.\watch-log.ps1` because it "is not digitally signed", the file still carries the internet mark from the downloaded zip. Run `Unblock-File .\watch-log.ps1` once, or keep using the `-ExecutionPolicy Bypass` command above.
+
 Options: `-OnlyMod` hides other mods, `-Tail 0` shows only new lines, and `-Highlight 'text','other text'` marks words. To colour your mod's own lines, edit the `$ModRules` table at the top of the script. The rules already there are a worked example from my mod.
 
 ## Requirements

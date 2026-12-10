@@ -7,6 +7,10 @@
 
         powershell -ExecutionPolicy Bypass -File .\watch-log.ps1 -Mod my-mod
 
+    If Windows refuses to run it because it "is not digitally signed" (a file extracted from a downloaded
+    zip carries an internet mark), run this once in the same folder:  Unblock-File .\watch-log.ps1
+    The -ExecutionPolicy Bypass command above works either way.
+
     -Mod is your mod's folder name under ProjectPBZ\PBZModLoader\mods\. Leave the window open while
     you play. New lines appear within half a second. When the game starts again and recreates
     loader.log, a "new log" bar is printed and the new file is followed. The file is opened read-only
@@ -26,6 +30,8 @@
 .PARAMETER Mod
     Your mod's folder name, as it appears in loader.log lines ("[PBZMOD] <name> ..."). Without it,
     no line counts as a mod line: you still get the loader colours, warnings and errors.
+    Stray quotes, dots or spaces around the name are removed. If no folder of that name exists in
+    mods\, a yellow warning lists the folders that do.
 
 .PARAMETER Path
     The log to follow. Default: loader.log next to this script.
@@ -118,6 +124,18 @@ function Open-Log {
     $share = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
     $stream = New-Object IO.FileStream($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, $share)
     return New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8, $true)
+}
+
+# A name copied from a sentence can carry quotes, a dot or spaces: keep the folder name only.
+$Mod = $Mod.Trim().Trim([char[]]'.,;:''"`/\ ')
+if ($Mod) {
+    # Warn when no mod folder has that name: no line would get the mod colours.
+    $modsDir = Join-Path (Split-Path -Parent $Path) 'mods'
+    if ((Test-Path -LiteralPath $modsDir) -and -not (Test-Path -LiteralPath (Join-Path $modsDir $Mod))) {
+        $names = @(Get-ChildItem -LiteralPath $modsDir -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+        Write-Host "No folder named '$Mod' in $modsDir, so no line will get your mod's colours." -ForegroundColor Black -BackgroundColor Yellow
+        if ($names.Count) { Write-Host ("Mod folders there: " + ($names -join ', ')) -ForegroundColor Yellow }
+    }
 }
 
 Write-Host "Following $Path (Ctrl+C to stop)" -ForegroundColor DarkCyan
