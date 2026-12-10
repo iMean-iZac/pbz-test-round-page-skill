@@ -52,10 +52,11 @@ param(
 
 # Your mod's own line categories: a regex and a console colour each. The first match wins.
 # Edit these to match what your mod logs. The rules below are a worked example from a
-# moveset-swap mod: they colour its swap, look, damage scale, settings and slot lines.
+# moveset-swap mod: they colour its Weapon Art probe, damage scale, settings, swap, look and slot lines.
 # Colour names: Black DarkBlue DarkGreen DarkCyan DarkRed DarkMagenta DarkYellow Gray
 #               DarkGray Blue Green Cyan Red Magenta Yellow White
 $ModRules = @(
+    @{ Match = 'art\[|art diff';                                          Color = 'DarkCyan' }
     @{ Match = 'damage scale';                                              Color = 'Magenta' }
     @{ Match = 'settings changed';                                          Color = 'Blue' }
     @{ Match = 'swap (applied|re-applied)|restored original moveset';       Color = 'Cyan' }
