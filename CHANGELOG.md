@@ -2,6 +2,17 @@
 
 All notable changes to this skill are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-10
+
+### Fixed
+
+- `watch-log.ps1`: `-Mod` ignores stray quotes, dots and spaces around the name (a name copied from a sentence like `-Mod my-mod.` matched no line, so no mod colours showed). When no folder of that name exists in `mods\`, a yellow warning lists the folders that do.
+
+### Changed
+
+- `watch-log.ps1`, README: how to run a script Windows calls "not digitally signed" (`Unblock-File .\watch-log.ps1`).
+- SKILL.md: commands meant to be copied go in their own `{i:...}` with no full stop after them.
+
 ## [1.2.0] - 2026-12-10
 
 ### Added
