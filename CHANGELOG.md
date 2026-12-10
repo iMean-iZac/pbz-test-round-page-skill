@@ -2,6 +2,14 @@
 
 All notable changes to this skill are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- Releases now carry `pbz-dev-tools-<version>.zip` and its `SHA256SUMS`. The zip holds `ProjectPBZ/PBZModLoader/watch-log.ps1`, so it extracts straight into the game folder. Mod repositories can pin a release by tag and hash and add the tools to their dev builds.
+- CI: syntax checks for the pages' scripts and for `watch-log.ps1` (PowerShell's own parser), a version check, and the dev tools zip as a run artifact.
+- Dependabot updates for the GitHub Actions used by the workflows.
+
 ## [1.1.0] - 2026-12-10
 
 ### Added

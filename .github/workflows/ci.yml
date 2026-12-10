@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags-ignore: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the pages (inline script syntax, round data, controls)
+        run: node scripts/check-pages.cjs
+
+      - name: Check PowerShell syntax (PowerShell's own parser)
+        shell: pwsh
+        run: ./scripts/check-ps.ps1
+
+      - name: Check the plugin manifest and changelog agree on the version
+        run: |
+          VERSION="$(node -p "require('./.claude-plugin/marketplace.json').plugins[0].version")"
+          META="$(node -p "require('./.claude-plugin/marketplace.json').metadata.version")"
+          [ "$VERSION" = "$META" ] || { echo "::error::marketplace.json versions differ: $META vs $VERSION"; exit 1; }
+          grep -q "^## \[$VERSION\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no [$VERSION] section"; exit 1; }
+
+      - name: Package the dev tools like a release
+        run: scripts/package-tools.sh "ci-$GITHUB_SHA" tools-check
+
+      # Uploaded as is (not zipped again): the download from the run page is the same zip a release publishes.
+      - name: Upload the dev tools zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: tools-check/pbz-dev-tools-ci-${{ github.sha }}.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

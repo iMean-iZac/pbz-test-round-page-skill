@@ -27,7 +27,12 @@ skills/pbz-test-round-page/
     ├── damage-round.html    a round with damage lines
     └── no-damage-round.html a round without them
 .claude-plugin/marketplace.json  lets Claude Code install it as a plugin
+scripts/                         CI checks and the dev tools packaging
 ```
+
+## Dev tools zip
+
+Each [release](https://github.com/iMean-iZac/pbz-test-round-page-skill/releases) has `pbz-dev-tools-<version>.zip`, laid out as `ProjectPBZ/PBZModLoader/watch-log.ps1`. Extract it into the folder that holds `ProjectPBZ`, then run the script from `ProjectPBZ\PBZModLoader\`. `SHA256SUMS` next to it has the zip's hash, so a mod repository's CI can download a pinned release and check it before adding the tools to its dev builds (never to its release zip). No token is needed: release assets of a public repository download anonymously.
 
 ## Install
 
